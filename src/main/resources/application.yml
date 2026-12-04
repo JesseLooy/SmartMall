@@ -1,0 +1,97 @@
+server:
+  address: ${BIND_ADDRESS:127.0.0.1}
+  port: ${PORT:9000}
+
+spring:
+  application.name: smartmall
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://127.0.0.1:3306/smartmall?serverTimezone=Asia/Shanghai}
+    username: ${MYSQL_USER:smartmall}
+    password: ${MYSQL_PASSWORD:}
+  sql.init.mode: never
+  data.redis:
+    host: ${REDIS_HOST:127.0.0.1}
+    port: ${REDIS_PORT:6379}
+    database: ${REDIS_DATABASE:0}
+    password: ${REDIS_PASSWORD:}
+  ai:
+    model:
+      chat: ollama
+      embedding: ollama
+    ollama:
+      base-url: ${OLLAMA_URL:http://127.0.0.1:11434}
+      init.pull-model-strategy: never
+      chat.options.model: ${OLLAMA_MODEL:qwen3:14b}
+      embedding.options.model: ${EMBEDDING_MODEL:nomic-embed-text}
+    retry.max-attempts: 1
+    mcp.server:
+      enabled: ${MCP_ENABLED:false}
+      name: evidence-diagnosis
+      type: SYNC
+      protocol: STREAMABLE
+      streamable-http.mcp-endpoint: /mcp
+
+mybatis.configuration.map-underscore-to-camel-case: true
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION_MS:7200000}
+rocketmq:
+  name-server: ${ROCKETMQ_NAME_SERVER:127.0.0.1:9876}
+  producer:
+    group: seckill-producer-group
+    access-key: ${ROCKETMQ_ACCESS_KEY:}
+    secret-key: ${ROCKETMQ_SECRET_KEY:}
+alipay:
+  app-id: ${ALIPAY_APP_ID:}
+  private-key: ${ALIPAY_PRIVATE_KEY:}
+  alipay-public-key: ${ALIPAY_PUBLIC_KEY:}
+  gateway-url: ${ALIPAY_GATEWAY_URL:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
+  notify-url: ${ALIPAY_NOTIFY_URL:}
+  return-url: ${ALIPAY_RETURN_URL:http://127.0.0.1:9000/page/pay/success}
+pg.datasource:
+  url: ${PG_URL:${VECTOR_DB_URL:jdbc:postgresql://127.0.0.1:5432/smartmall_ai}}
+  username: ${PG_USER:smartmall_ai}
+  password: ${PG_PASSWORD:}
+audit.datasource:
+  url: ${AI_DB_URL:jdbc:h2:file:./data/ai;MODE=PostgreSQL}
+  username: ${AI_DB_USER:sa}
+  password: ${AI_DB_PASSWORD:}
+management:
+  endpoints.web.exposure.include: health,info,metrics,prometheus
+  metrics:
+    tags.application: ${spring.application.name}
+    distribution.percentiles-histogram.http.server.requests: true
+
+app:
+  mode: ${APP_MODE:demo}
+  llm-enabled: ${LLM_ENABLED:false}
+  model: ${OLLAMA_MODEL:qwen3:14b}
+  probe-token: ${PROBE_TOKEN:${random.uuid}}
+  admin-password: ${ADMIN_PASSWORD:${random.uuid}}
+  operator-password: ${OPERATOR_PASSWORD:${random.uuid}}
+  user-password: ${USER_PASSWORD:${random.uuid}}
+  tool-timeout-ms: 1800
+  llm-timeout-ms: 45000
+  max-tool-calls: 7
+  max-context-tokens: 8192
+  max-output-tokens: 768
+  evidence-max-age-seconds: 300
+  approval-ttl-seconds: 300
+probe:
+  mode: ${PROBE_MODE:${app.mode}}
+  token: ${app.probe-token}
+  approval-token: ${PROBE_RECOVERY_TOKEN:}
+  nacos-url: ${NACOS_URL:}
+  nacos-namespace: ${NACOS_NAMESPACE:}
+  nacos-group: ${NACOS_GROUP:DEFAULT_GROUP}
+  recovery-url: ${BUSINESS_RECOVERY_URL:}
+  recovery-token: ${BUSINESS_RECOVERY_TOKEN:}
+  recovery-enabled: ${BUSINESS_RECOVERY_ENABLED:false}
+  vector-url: ${PG_URL:${VECTOR_DB_URL:}}
+  vector-user: ${PG_USER:smartmall_ai}
+  vector-password: ${PG_PASSWORD:}
+  ollama-url: ${spring.ai.ollama.base-url}
+  embedding-model: ${spring.ai.ollama.embedding.options.model}
+  embedding-dimensions: ${EMBEDDING_DIMENSIONS:768}
+prometheus.url: ${PROMETHEUS_URL:http://127.0.0.1:9090}
+nacos.addr: ${NACOS_ADDR:127.0.0.1:8848}

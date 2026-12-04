@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>秒杀专区 · 闪购实验室</title><link rel="stylesheet" th:href="@{/css/styles.css}" /></head>
+<body data-page="seckill"><header id="site-header"></header><main class="site-main" id="main-content"><section class="page-section"><div class="shell">
+  <div class="page-heading"><div><span class="eyebrow">正在进行</span><h1>秒杀专区</h1><p>选择一个活动，即可在当前页面查看该活动正在秒杀的商品。</p></div><span class="toolbar-note" id="product-count"></span></div>
+  <!-- API: GET /api/seckill/list；data[] 一次返回所有进行中的秒杀商品。页面按 activityId 分组，活动按 startTime 升序生成按钮并在本页切换。 -->
+  <div class="tabs" id="activity-tabs" role="tablist" aria-label="正在进行的秒杀活动" style="width:100%;flex-wrap:wrap;margin-bottom:22px" hidden></div>
+  <div class="product-grid" id="seckill-list" role="tabpanel" aria-live="polite"></div>
+</div></section></main><footer id="site-footer"></footer><script th:src="@{/js/api-config.js}"></script><script th:src="@{/js/common.js}"></script><script th:src="@{/js/api-client.js}"></script><script th:src="@{/js/pages/seckill.js}"></script></body></html>

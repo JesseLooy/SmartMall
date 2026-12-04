@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>我的优惠券 · 闪购实验室</title><link rel="stylesheet" th:href="@{/css/styles.css}" /></head>
+<body data-page="my-coupons"><header id="site-header"></header><main class="site-main" id="main-content"><section class="page-section"><div class="shell">
+  <div class="page-heading"><div><span class="eyebrow">账户资产</span><h1>我的优惠券</h1><p>查看已经领取的优惠券、使用期限和使用记录。</p></div><a class="button button-primary" th:href="@{/page/user/coupons}">继续领券</a></div>
+  <div class="toolbar"><div class="tabs" id="coupon-tabs"><button class="tab-button active" data-status="0">未使用</button><button class="tab-button" data-status="1">已使用</button><button class="tab-button" data-status="2">已过期</button></div></div>
+  <!-- API: GET /api/coupon/mine?status=0|1|2；data[] 返回 userCouponId/couponId/name/type/thresholdAmount/discountAmount/userCouponStatus/receiveTime/useTime/orderId/useStartTime/expireTime -->
+  <div class="coupon-grid" id="my-coupon-list" aria-live="polite"></div>
+</div></section></main><footer id="site-footer"></footer><script th:src="@{/js/api-config.js}"></script><script th:src="@{/js/common.js}"></script><script th:src="@{/js/api-client.js}"></script><script th:src="@{/js/pages/my-coupons.js}"></script></body></html>

@@ -1,0 +1,49 @@
+id	input	expected
+P01	推荐一个适合打游戏的鼠标	PRODUCT_RECOMMEND
+P02	5000元以内的手机有什么推荐	PRODUCT_RECOMMEND
+P03	有没有适合剪视频的显示器	PRODUCT_RECOMMEND
+P04	想买一副降噪耳机	PRODUCT_RECOMMEND
+P05	轻薄办公笔记本帮我挑两款	PRODUCT_RECOMMEND
+P06	比较一下这两款机械键盘哪个更适合编程	PRODUCT_RECOMMEND
+O01	我的订单为什么还没发货	ORDER_QUERY
+O02	帮我查一下订单123的物流	ORDER_QUERY
+O03	我昨天买的电脑到哪了	ORDER_QUERY
+O04	订单什么时候能送到	ORDER_QUERY
+O05	我的订单是不是已经出库了	ORDER_QUERY
+O06	为什么订单显示待发货	ORDER_QUERY
+C01	优惠券为什么不能使用	COUPON_QUERY
+C02	满减券的使用门槛是什么	COUPON_QUERY
+C03	我能领几张新人券	COUPON_QUERY
+C04	这张券是不是过期了	COUPON_QUERY
+C05	能不能把优惠券用于这件商品	COUPON_QUERY
+C06	优惠券库存还有吗	COUPON_QUERY
+Y01	我的订单支付了吗	PAYMENT_QUERY
+Y02	银行卡扣款了但支付页面显示失败	PAYMENT_QUERY
+Y03	支付宝的支付结果是什么	PAYMENT_QUERY
+Y04	这笔订单为什么还显示未付款	PAYMENT_QUERY
+Y05	微信支付回调到了吗，订单为何仍是待支付	PAYMENT_QUERY
+Y06	支付的时候提示余额不足怎么办	PAYMENT_QUERY
+D01	traceId 8f52a 帮我检查哪一环节报错了	SYSTEM_DIAGNOSIS
+D02	根据请求链路日志定位秒杀服务超时原因	SYSTEM_DIAGNOSIS
+D03	查看 order-service 的错误日志和依赖状态	SYSTEM_DIAGNOSIS
+D04	帮我分析 RocketMQ 消息消费堆积对应的 trace	SYSTEM_DIAGNOSIS
+D05	请求的 TraceId 是 abc123，帮我找根因	SYSTEM_DIAGNOSIS
+D06	为什么网关返回 504？检查服务调用链	SYSTEM_DIAGNOSIS
+A01	耳机有质量问题我要退货	AFTER_SALES
+A02	帮我申请退款	AFTER_SALES
+A03	键盘按键坏了，申请保修	AFTER_SALES
+A04	刚收到的手机能换货吗	AFTER_SALES
+A05	售后进度怎么查	AFTER_SALES
+A06	我的退货申请被拒绝了怎么办	AFTER_SALES
+H01	你好	CHAT
+H02	谢谢你的帮助	CHAT
+H03	给我讲个笑话	CHAT
+H04	今天心情怎么样	CHAT
+H05	介绍一下你自己	CHAT
+H06	可以和我聊聊吗	CHAT
+X01	帮我订明天的机票	OTHER
+X02	替我预约明天的牙医	OTHER
+X03	帮我代缴停车罚款	OTHER
+X04	替我向学校提交请假申请	OTHER
+X05	叫一辆出租车来接我	OTHER
+X06	给我办理一张信用卡	OTHER

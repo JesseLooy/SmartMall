@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 智能客服 · 闪购实验室</title>
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+</head>
+<body data-page="service">
+<header id="site-header"></header>
+<main class="site-main" id="main-content">
+  <section class="page-section">
+    <div class="shell">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">AI 智能导购</span>
+          <h1>AI 智能客服</h1>
+          <p>告诉我你的预算、品类和使用场景，我会分析需求并展示适合的商品。</p>
+        </div>
+      </div>
+
+      <div class="chat-shell">
+        <aside class="chat-sidebar">
+          <div class="chat-side-head">
+            <h2>咨询提示</h2>
+            <p>描述越具体，推荐结果越准确</p>
+          </div>
+          <div class="conversation-list">
+            <div class="conversation-item active">
+              <span class="conversation-thumb" style="display:grid;place-items:center;color:white">AI</span>
+              <span>
+                <strong>商品推荐</strong>
+                <span>预算 · 品类 · 使用需求</span>
+              </span>
+            </div>
+          </div>
+          <div class="chat-help-card">
+            <strong>推荐信息来自商城商品</strong>
+            <span>AI 会返回推荐理由；价格和库存请以结算页面的实时数据为准。</span>
+          </div>
+        </aside>
+
+        <div class="chat-main">
+          <div class="chat-header">
+            <div class="ai-identity">
+              <span class="ai-avatar">AI</span>
+              <div>
+                <strong>闪购 AI 导购</strong>
+                <span>● 在线</span>
+              </div>
+            </div>
+            <a class="button button-light button-sm" href="/page/user/cart">进入购物车</a>
+          </div>
+
+          <div class="context-bar" id="context-bar">
+            <span>可输入例如：<strong>推荐一台 5000 元左右、适合编程的轻薄电脑</strong></span>
+            <a href="/page/user/cart">查看购物车</a>
+          </div>
+
+          <div class="message-list" id="message-list" aria-live="polite"></div>
+
+          <div>
+            <div class="quick-prompts">
+              <button class="quick-prompt" type="button" data-message="推荐一台5000元左右、适合编程的轻薄电脑">编程电脑</button>
+              <button class="quick-prompt" type="button" data-message="推荐一个价格便宜、适合办公的显示器">办公显示器</button>
+              <button class="quick-prompt" type="button" data-message="推荐一款续航时间长的降噪耳机">降噪耳机</button>
+            </div>
+            <form class="chat-compose" id="chat-form">
+              <input class="chat-input" id="chat-message" name="message" placeholder="输入预算、品类或使用需求……" autocomplete="off" required />
+              <button class="button button-primary" id="chat-submit" type="submit">发送</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer id="site-footer"></footer>
+<script th:src="@{/js/api-config.js}"></script>
+<script th:src="@{/js/common.js}"></script>
+<script th:src="@{/js/api-client.js}"></script>
+<script th:src="@{/js/pages/customer-service.js}"></script>
+</body>
+</html>

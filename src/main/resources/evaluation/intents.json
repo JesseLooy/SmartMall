@@ -1,0 +1,102 @@
+[
+  {
+    "text": "推荐一个游戏鼠标",
+    "expected": "PRODUCT_RECOMMEND"
+  },
+  {
+    "text": "有没有适合游戏的显示器",
+    "expected": "PRODUCT_RECOMMEND"
+  },
+  {
+    "text": "5000 元以内的手机",
+    "expected": "PRODUCT_RECOMMEND"
+  },
+  {
+    "text": "我需要一个便宜的键盘",
+    "expected": "PRODUCT_RECOMMEND"
+  },
+  {
+    "text": "办公用电脑怎么选",
+    "expected": "PRODUCT_RECOMMEND"
+  },
+  {
+    "text": "我的订单为什么没发货",
+    "expected": "ORDER_QUERY"
+  },
+  {
+    "text": "订单10001的物流到哪里了",
+    "expected": "ORDER_QUERY"
+  },
+  {
+    "text": "订单现在是什么状态",
+    "expected": "ORDER_QUERY"
+  },
+  {
+    "text": "我的订单支付了吗",
+    "expected": "PAYMENT_QUERY"
+  },
+  {
+    "text": "为什么重复扣款",
+    "expected": "PAYMENT_QUERY"
+  },
+  {
+    "text": "查一下付款状态",
+    "expected": "PAYMENT_QUERY"
+  },
+  {
+    "text": "支付成功但订单没更新",
+    "expected": "PAYMENT_QUERY"
+  },
+  {
+    "text": "优惠券为什么不能使用",
+    "expected": "COUPON_QUERY"
+  },
+  {
+    "text": "满减券能叠加吗",
+    "expected": "COUPON_QUERY"
+  },
+  {
+    "text": "用券显示过期",
+    "expected": "COUPON_QUERY"
+  },
+  {
+    "text": "我想退货",
+    "expected": "AFTER_SALES"
+  },
+  {
+    "text": "订单想申请退款",
+    "expected": "AFTER_SALES"
+  },
+  {
+    "text": "这个产品能维修吗",
+    "expected": "AFTER_SALES"
+  },
+  {
+    "text": "traceId abc123 帮我检查一下",
+    "expected": "SYSTEM_DIAGNOSIS"
+  },
+  {
+    "text": "诊断秒杀系统故障",
+    "expected": "SYSTEM_DIAGNOSIS"
+  },
+  {
+    "text": "链路在哪里失败了",
+    "expected": "SYSTEM_DIAGNOSIS"
+  },
+  {
+    "text": "订单服务挂了",
+    "expected": "SYSTEM_DIAGNOSIS"
+  },
+  {
+    "text": "你好",
+    "expected": "FAQ"
+  },
+  {
+    "text": "你可以做什么",
+    "expected": "FAQ"
+  },
+  {
+    "text": "营业时间是什么时候",
+    "expected": "FAQ"
+  }
+]

@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>优惠券中心 · 闪购实验室</title><link rel="stylesheet" th:href="@{/css/styles.css}" /></head>
+<body data-page="coupons"><header id="site-header"></header><main class="site-main" id="main-content"><section class="page-section"><div class="shell">
+  <div class="page-heading"><div><span class="eyebrow">今日好券</span><h1>优惠券中心</h1><p>领取后会进入“我的优惠券”，下单时由服务端再次校验可用范围。</p></div><a class="button button-light" th:href="@{/page/user/my-coupons}">查看我的优惠券</a></div>
+  <!-- API: GET /api/coupon/list；使用 couponId/name/type/thresholdAmount/discountAmount/totalStock/remainStock/limitPerUser/receiveStartTime/receiveEndTime/useStartTime/useEndTime/status。领取调用 POST /api/coupon/{couponId}/receive -->
+  <div class="coupon-grid" id="coupon-list" aria-live="polite"></div>
+</div></section></main><footer id="site-footer"></footer><script th:src="@{/js/api-config.js}"></script><script th:src="@{/js/common.js}"></script><script th:src="@{/js/api-client.js}"></script><script th:src="@{/js/pages/coupons.js}"></script></body></html>

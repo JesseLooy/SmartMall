@@ -1,0 +1,6 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>抢购结果 · 闪购实验室</title><link rel="stylesheet" th:href="@{/css/styles.css}" /></head>
+<body data-page="seckill"><header id="site-header"></header><main class="site-main" id="main-content">
+  <!-- API: GET /api/order/seckill-result/{requestId}；轮询结果渲染到 #seckill-result -->
+  <section class="result-wrap"><div class="shell"><div id="seckill-result" aria-live="polite"></div></div></section>
+</main><footer id="site-footer"></footer><script th:src="@{/js/api-config.js}"></script><script th:src="@{/js/common.js}"></script><script th:src="@{/js/api-client.js}"></script><script th:src="@{/js/pages/seckill-result.js}"></script></body></html>

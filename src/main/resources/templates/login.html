@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>登录 · 闪购实验室</title><link rel="stylesheet" th:href="@{/css/styles.css}" /></head>
+<body data-page="login"><header id="site-header"></header><main id="main-content">
+  <section class="auth-page"><div class="auth-visual"><img th:src="@{/img/electronics-hero.webp}" alt="数码秒杀商品" /><div class="auth-visual-copy"><span class="eyebrow">FLASH LAB</span><h2>登录后，把好价和售后都接上。</h2><p>领券、抢购、订单状态和 AI 售后记录都与账户绑定。</p></div></div>
+  <div class="auth-panel"><div class="auth-box"><h1 class="auth-title">欢迎回来</h1><p class="auth-subtitle">登录闪购实验室，继续你的购物流程。</p>
+    <!-- API: POST /api/user/login；code=200 时保存 data 中的 JWT，并跳转 /page/user/index -->
+    <form class="form-grid" id="login-form"><div class="form-field"><label for="username">用户名</label><div class="input-wrap"><input class="form-input" id="username" name="username" autocomplete="username" required /></div></div><div class="form-field"><label for="password">密码</label><div class="input-wrap"><input class="form-input" id="password" name="password" type="password" autocomplete="current-password" required /></div></div><button class="button button-primary button-wide" type="submit">登录</button></form>
+    <p class="auth-switch">还没有账户？<a th:href="@{/page/user/register}">立即注册</a></p>
+  </div></div></section>
+</main><footer id="site-footer"></footer><script th:src="@{/js/api-config.js}"></script><script th:src="@{/js/common.js}"></script><script th:src="@{/js/api-client.js}"></script><script th:src="@{/js/pages/auth.js}"></script></body></html>

@@ -1,0 +1,22 @@
+package org.agent.ai_service.diagnosis;
+
+/** Typed outcomes produced by trusted diagnostic adapters, never copied from the user prompt. */
+public enum ObservationKind {
+    REDIS_CONNECTION_FAILED,
+    REDIS_REQUEST_TIMEOUT,
+    MYSQL_POOL_EXHAUSTED,
+    MYSQL_SLOW_QUERY,
+    MQ_SEND_FAILED,
+    MQ_CONSUMER_BACKLOG,
+    USER_SERVICE_UNAVAILABLE,
+    ORDER_SERVICE_HTTP_500,
+    GATEWAY_TIMEOUT,
+    FEIGN_TIMEOUT,
+    NACOS_INSTANCE_MISSING,
+    REDIS_LUA_STOCK_DECREMENTED,
+    ORDER_NOT_FOUND,
+    PAYMENT_CONFIRMED,
+    ORDER_STATUS_UNPAID_AFTER_SLA,
+    ORDER_CREATE_FAILED,
+    SERVICE_THREAD_POOL_EXHAUSTED
+}

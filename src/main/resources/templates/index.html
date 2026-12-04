@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="闪购实验室秒杀商城首页" />
+  <title>闪购实验室</title>
+  <link rel="stylesheet" th:href="@{/css/styles.css}" />
+</head>
+<body data-page="home">
+  <a class="skip-link" th:href="@{#main-content}">跳到主要内容</a>
+  <header id="site-header"></header>
+  <main class="site-main" id="main-content">
+    <section class="hero">
+      <img class="hero-image" th:src="@{/img/electronics-hero.webp}" alt="智能手机、耳机和机械键盘组成的限时秒杀商品" />
+      <div class="hero-shell"><div class="hero-copy">
+        <span class="hero-kicker" id="home-activity-name">正在加载秒杀活动</span>
+        <h1>限时价格，<br /><em>手快才算数。</em></h1>
+        <p id="home-activity-summary">正在从后端获取当前进行中的秒杀商品。</p>
+        <div class="hero-actions"><a class="button button-primary" th:href="@{/page/user/seckill}">进入秒杀专区</a><a class="button button-ghost-light" th:href="@{/page/user/coupons}">先领优惠券</a></div>
+        <div class="countdown-line"><span id="home-countdown-label">本场距结束</span><strong id="home-countdown">--:--:--</strong></div>
+      </div></div>
+    </section>
+    <section class="home-content"><div class="shell">
+      <div class="section-title"><div><span class="eyebrow">正在进行</span><h2 id="home-section-title">今日秒杀</h2><p id="home-section-summary">秒杀价格与库存以接口实时数据为准。</p></div><a class="text-link" th:href="@{/page/user/seckill}">查看全部 →</a></div>
+      <!-- API: GET /api/seckill/list；返回商品数组渲染到 #home-product-list -->
+      <div class="product-grid" id="home-product-list" aria-live="polite"></div>
+      <div class="benefit-strip"><div class="benefit-item"><span class="benefit-icon">⚡</span><div><strong>毫秒级抢购</strong><span>Redis Lua 原子扣减库存</span></div></div><div class="benefit-item"><span class="benefit-icon">券</span><div><strong>优惠券叠加</strong><span>下单自动匹配可用好券</span></div></div><div class="benefit-item"><span class="benefit-icon">AI</span><div><strong>AI 售后</strong><span>查规则、看订单、申请退货</span></div></div></div>
+    </div></section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script th:src="@{/js/api-config.js}"></script><script th:src="@{/js/common.js}"></script><script th:src="@{/js/api-client.js}"></script><script th:src="@{/js/pages/home.js}"></script>
+</body>
+</html>

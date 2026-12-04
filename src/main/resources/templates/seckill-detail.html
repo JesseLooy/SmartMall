@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>秒杀下单 · 闪购实验室</title><link rel="stylesheet" th:href="@{/css/styles.css}" /></head>
+<body data-page="seckill"><header id="site-header"></header><main class="site-main" id="main-content"><section class="page-section"><div class="shell">
+  <!-- GET /api/seckill/sec-checkout?seckillProductId={id}，返回 SeckillProductVO 并展示商品信息。 -->
+  <!-- 点击下单：POST /api/seckill/pay，JSON 参数包含 seckillProductId、quantity、payType 和可选 userCouponId。 -->
+  <div id="product-detail" aria-live="polite"></div>
+</div></section></main><footer id="site-footer"></footer><script th:src="@{/js/api-config.js}"></script><script th:src="@{/js/common.js}"></script><script th:src="@{/js/api-client.js}"></script><script th:src="@{/js/pages/seckill-detail.js}"></script></body></html>

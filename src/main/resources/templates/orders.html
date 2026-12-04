@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>我的订单 · 闪购实验室</title><link rel="stylesheet" th:href="@{/css/styles.css}" /></head>
+<body data-page="orders"><header id="site-header"></header><main class="site-main" id="main-content"><section class="page-section"><div class="shell">
+  <div class="page-heading"><div><span class="eyebrow">订单中心</span><h1>我的订单</h1><p>从每个有效订单都可以进入带订单上下文的 AI 售后。</p></div><a class="button button-dark" th:href="@{/page/user/customer-service}">打开 AI 客服</a></div>
+  <div class="toolbar"><div class="tabs" id="order-tabs"><button class="tab-button active" data-status="ALL">全部</button><button class="tab-button" data-status="PENDING">待支付</button><button class="tab-button" data-status="PAID">已支付</button><button class="tab-button" data-status="AFTER_SALE">售后中</button><button class="tab-button" data-status="CANCELLED">已取消</button></div><span class="toolbar-note" id="order-count"></span></div>
+  <!-- API: GET /api/order/list?status=...；返回订单数组渲染到 #order-list -->
+  <div class="order-list" id="order-list" aria-live="polite"></div>
+</div></section></main><footer id="site-footer"></footer><script th:src="@{/js/api-config.js}"></script><script th:src="@{/js/common.js}"></script><script th:src="@{/js/api-client.js}"></script><script th:src="@{/js/pages/orders.js}"></script></body></html>

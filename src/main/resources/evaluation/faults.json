@@ -1,0 +1,204 @@
+[
+  {
+    "caseId": "F01",
+    "faultType": "REDIS_DOWN",
+    "title": "Redis 连接拒绝",
+    "expectedMetrics": [
+      "trace.redis",
+      "redis.ping"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "REDIS"
+    ]
+  },
+  {
+    "caseId": "F02",
+    "faultType": "REDIS_TIMEOUT",
+    "title": "Redis 超时",
+    "expectedMetrics": [
+      "trace.redis",
+      "redis.ping"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "REDIS"
+    ]
+  },
+  {
+    "caseId": "F03",
+    "faultType": "MYSQL_POOL_EXHAUSTED",
+    "title": "连接池耗尽",
+    "expectedMetrics": [
+      "trace.mysql",
+      "mysql.pool"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "MYSQL"
+    ]
+  },
+  {
+    "caseId": "F04",
+    "faultType": "SLOW_SQL",
+    "title": "慢 SQL",
+    "expectedMetrics": [
+      "trace.mysql",
+      "mysql.slowQuery"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "MYSQL"
+    ]
+  },
+  {
+    "caseId": "F05",
+    "faultType": "MQ_PRODUCER_TIMEOUT",
+    "title": "MQ 发送超时",
+    "expectedMetrics": [
+      "trace.mq",
+      "mq.producer"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "MQ"
+    ]
+  },
+  {
+    "caseId": "F06",
+    "faultType": "MQ_CONSUMER_BACKLOG",
+    "title": "消费积压",
+    "expectedMetrics": [
+      "trace.order",
+      "mq.consumer"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "MQ"
+    ]
+  },
+  {
+    "caseId": "F07",
+    "faultType": "ORDER_SERVICE_DOWN",
+    "title": "订单服务不可达",
+    "expectedMetrics": [
+      "trace.order",
+      "health.order"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "HEALTH"
+    ]
+  },
+  {
+    "caseId": "F08",
+    "faultType": "USER_SERVICE_500",
+    "title": "用户服务 500",
+    "expectedMetrics": [
+      "trace.user",
+      "health.user"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "HEALTH"
+    ]
+  },
+  {
+    "caseId": "F09",
+    "faultType": "FEIGN_TIMEOUT",
+    "title": "Feign 超时",
+    "expectedMetrics": [
+      "trace.feign",
+      "log.exception"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "LOG"
+    ]
+  },
+  {
+    "caseId": "F10",
+    "faultType": "GATEWAY_TIMEOUT",
+    "title": "网关超时",
+    "expectedMetrics": [
+      "trace.gateway",
+      "gateway.status"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "GATEWAY"
+    ]
+  },
+  {
+    "caseId": "F11",
+    "faultType": "NACOS_INSTANCE_OFFLINE",
+    "title": "无健康实例",
+    "expectedMetrics": [
+      "trace.discovery",
+      "nacos.healthyInstances"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "NACOS"
+    ]
+  },
+  {
+    "caseId": "F12",
+    "faultType": "LUA_SUCCESS_MQ_FAILURE",
+    "title": "库存预留后消息明确未发",
+    "expectedMetrics": [
+      "trace.lua",
+      "redis.reservation",
+      "mq.delivery",
+      "order.status"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "MQ",
+      "REDIS",
+      "ORDER"
+    ]
+  },
+  {
+    "caseId": "F13",
+    "faultType": "MQ_SUCCESS_DB_FAILURE",
+    "title": "消息成功而写库失败",
+    "expectedMetrics": [
+      "trace.mq",
+      "mq.consumer",
+      "mysql.write"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "MQ",
+      "MYSQL"
+    ]
+  },
+  {
+    "caseId": "F14",
+    "faultType": "PAYMENT_ORDER_MISMATCH",
+    "title": "支付与订单不一致",
+    "expectedMetrics": [
+      "payment.status",
+      "order.status"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "PAYMENT",
+      "ORDER"
+    ]
+  },
+  {
+    "caseId": "F15",
+    "faultType": "THREAD_POOL_EXHAUSTED",
+    "title": "线程池拒绝",
+    "expectedMetrics": [
+      "trace.thread",
+      "health.executor"
+    ],
+    "expectedTools": [
+      "TRACE",
+      "HEALTH"
+    ]
+  }
+]
