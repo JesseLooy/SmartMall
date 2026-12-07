@@ -2,6 +2,7 @@ package org.smartmall.order_coupon_service.mapper;
 
 import org.apache.ibatis.annotations.*;
 import org.smartmall.order_coupon_service.entity.Coupon;
+import org.smartmall.order_coupon_service.entity.Coupon.CouponClaim;
 import org.smartmall.order_coupon_service.entity.UserCouponVO;
 
 import java.util.List;
@@ -9,14 +10,48 @@ import java.util.List;
 @Mapper
 public interface CouponMapper {
 
+    String ACTIVE_STOCK = """
+        SELECT coupon_id, remain_stock, limit_per_user, UNIX_TIMESTAMP(receive_end_time) AS receive_end
+        FROM coupon
+        WHERE status = 1 AND NOW() BETWEEN receive_start_time AND receive_end_time
+        """;
+
+    @Select(ACTIVE_STOCK)
+    List<CouponClaim.Stock> selectActiveCouponStock();
+
+    @Select(ACTIVE_STOCK + " AND coupon_id = #{couponId}")
+    CouponClaim.Stock selectActiveCouponStockById(long couponId);
+
     @Select("""
-    SELECT *
-    FROM coupon
-    WHERE coupon_id = #{couponId}
-      AND status = 1
-      AND NOW() BETWEEN receive_start_time AND receive_end_time
-    """)
-    Coupon selectReceivableCoupon(Long couponId);
+        SELECT remain_stock, limit_per_user,
+               (status = 1 AND #{requestedAt}
+                   BETWEEN UNIX_TIMESTAMP(receive_start_time) AND UNIX_TIMESTAMP(receive_end_time)) AS receivable
+        FROM coupon
+        WHERE coupon_id = #{couponId}
+        FOR UPDATE
+        """)
+    CouponClaim.Quota lockCoupon(@Param("couponId") long couponId, @Param("requestedAt") long requestedAt);
+
+    @Update("""
+        UPDATE coupon SET remain_stock = remain_stock - 1
+        WHERE coupon_id = #{couponId} AND remain_stock > 0
+        """)
+    int decreaseCouponStock(long couponId);
+
+    @Select("""
+        SELECT user_coupon_id, reason
+        FROM coupon_claim_result
+        WHERE coupon_id = #{couponId} AND user_id = #{userId} AND request_id = #{requestId}
+        """)
+    CouponClaim.Result findClaimResult(@Param("couponId") long couponId, @Param("userId") long userId,
+                                       @Param("requestId") String requestId);
+
+    @Insert("""
+        INSERT INTO coupon_claim_result (coupon_id, user_id, request_id, user_coupon_id, reason)
+        VALUES (#{claim.couponId}, #{claim.userId}, #{claim.requestId},
+                #{result.userCouponId}, #{result.reason})
+        """)
+    void insertClaimResult(@Param("claim") CouponClaim claim, @Param("result") CouponClaim.Result result);
 
     @Select("""
     SELECT *
@@ -34,7 +69,7 @@ public interface CouponMapper {
     WHERE user_id = #{userId}
       AND coupon_id = #{couponId}
     """)
-    int countUserCoupon(Long userId, Long couponId);
+    int countUserCoupon(@Param("userId") long userId, @Param("couponId") long couponId);
 
     @Insert("""
     INSERT INTO user_coupon (
@@ -55,7 +90,8 @@ public interface CouponMapper {
     FROM coupon
     WHERE coupon_id = #{couponId}
 """)
-    int receiveCoupon(Long userId, Long couponId, Long userCouponId);
+    int receiveCoupon(@Param("userId") long userId, @Param("couponId") long couponId,
+                      @Param("userCouponId") long userCouponId);
 
 
 

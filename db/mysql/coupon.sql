@@ -1,4 +1,4 @@
-CREATE TABLE coupon (
+CREATE TABLE IF NOT EXISTS coupon (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '数据库主键',
 
     coupon_id BIGINT UNSIGNED NOT NULL COMMENT '业务优惠券ID',
@@ -41,7 +41,7 @@ CREATE TABLE coupon (
 
 
 
-CREATE TABLE user_coupon (
+CREATE TABLE IF NOT EXISTS user_coupon (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '数据库主键',
 
     user_coupon_id BIGINT UNSIGNED NOT NULL COMMENT '用户优惠券业务ID',
@@ -74,3 +74,21 @@ CREATE TABLE user_coupon (
     KEY idx_coupon_id (coupon_id)
 
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS coupon_claim_result (
+    coupon_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    request_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    user_coupon_id BIGINT UNSIGNED DEFAULT NULL,
+    reason VARCHAR(100) DEFAULT NULL,
+    PRIMARY KEY (coupon_id, user_id, request_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- The old code only decremented Redis. Reconcile against all issued coupons without raising SQL stock.
+UPDATE coupon c
+JOIN (
+    SELECT coupon_id, COUNT(*) AS issued
+    FROM user_coupon
+    GROUP BY coupon_id
+) history ON history.coupon_id = c.coupon_id
+SET c.remain_stock = LEAST(c.remain_stock, GREATEST(CAST(c.total_stock AS SIGNED) - history.issued, 0));

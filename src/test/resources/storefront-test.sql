@@ -22,3 +22,7 @@ CREATE TABLE IF NOT EXISTS seckill_product (
     seckill_product_id BIGINT PRIMARY KEY, activity_id BIGINT, product_id BIGINT, seckill_price DECIMAL(10,2),
     seckill_stock INT, limit_per_user INT
 );
+CREATE TABLE IF NOT EXISTS coupon_claim_result (
+    coupon_id BIGINT NOT NULL, user_id BIGINT NOT NULL, request_id VARCHAR(64) NOT NULL,
+    user_coupon_id BIGINT, reason VARCHAR(100), PRIMARY KEY (coupon_id, user_id, request_id)
+);

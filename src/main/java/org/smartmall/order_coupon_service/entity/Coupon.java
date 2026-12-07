@@ -4,6 +4,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.regex.Pattern;
 
 @Data
 public class Coupon {
@@ -77,4 +78,39 @@ public class Coupon {
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
+
+    public record CouponClaim(long couponId, long userId, String requestId, long userCouponId, long requestedAt) {
+        public static final String STREAM = "coupon:{coupon-claims}:stream";
+        public static final String GROUP = "coupon-rocketmq";
+        public static final String TOPIC = "coupon-claim-topic";
+
+        private static final Pattern REQUEST_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
+
+        public CouponClaim {
+            if (couponId <= 0 || userId <= 0 || !validRequestId(requestId) || userCouponId <= 0 || requestedAt <= 0) {
+                throw new IllegalArgumentException("Invalid coupon claim");
+            }
+        }
+
+        public static boolean validRequestId(String value) {
+            return value != null && REQUEST_ID.matcher(value).matches();
+        }
+
+        public static String stockKey(long couponId) {
+            return "coupon:{coupon-claims}:stock:" + couponId;
+        }
+
+        public static String requestField(long userId, String requestId) {
+            return "request:" + userId + ":" + requestId;
+        }
+
+        public record Stock(long couponId, int remainStock, int limitPerUser, long receiveEnd) {
+        }
+
+        public record Quota(int remainStock, int limitPerUser, boolean receivable) {
+        }
+
+        public record Result(Long userCouponId, String reason) {
+        }
+    }
 }

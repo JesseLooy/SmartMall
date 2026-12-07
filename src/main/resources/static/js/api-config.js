@@ -22,6 +22,7 @@ window.AppConfig = Object.freeze({
     seckillResult: (requestId) => `/api/order/seckill-result/${requestId}`,
     couponList: "/api/coupon/list",
     couponReceive: (id) => `/api/coupon/${id}/receive`,
+    couponClaimStatus: (id, requestId) => `/api/coupon/${id}/requests/${encodeURIComponent(requestId)}`,
     myCoupons: "/api/coupon/mine",
     orderList: "/api/order/list",
     orderDetail: (id) => `/api/order/${id}`,

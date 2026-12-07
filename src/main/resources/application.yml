@@ -33,7 +33,7 @@ spring:
 
 mybatis.configuration.map-underscore-to-camel-case: true
 jwt:
-  secret: ${JWT_SECRET}
+  secret: ${JWT_SECRET:dwawdgre89h3tn2y4bw9g8fqhueiwfwqty4hrb}
   expiration: ${JWT_EXPIRATION_MS:7200000}
 rocketmq:
   name-server: ${ROCKETMQ_NAME_SERVER:127.0.0.1:9876}

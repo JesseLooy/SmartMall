@@ -18,8 +18,16 @@ public class CouponController {
     }
 
     @PostMapping("/coupon/{id}/receive")
-    public ResponseResult receiveCoupon(@PathVariable Long id, @RequestAttribute("user_id") Long userId){
-        return couponService.receiveCoupon(userId, id);
+    public ResponseResult<CouponService.ClaimStatus> receiveCoupon(@PathVariable Long id,
+            @RequestAttribute("user_id") Long userId,
+            @RequestHeader(name = "Idempotency-Key", required = false) String requestId) {
+        return couponService.receiveCoupon(userId, id, requestId);
+    }
+
+    @GetMapping("/coupon/{id}/requests/{requestId}")
+    public ResponseResult<CouponService.ClaimStatus> claimStatus(@PathVariable Long id,
+            @PathVariable String requestId, @RequestAttribute("user_id") Long userId) {
+        return couponService.claimStatus(userId, id, requestId);
     }
 
     @GetMapping("/coupon/mine")

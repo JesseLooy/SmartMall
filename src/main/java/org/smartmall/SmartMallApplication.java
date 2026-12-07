@@ -11,10 +11,12 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(scanBasePackages = {"org.smartmall", "org.agent.ai_service", "org.agent.diagnosis", "dev.evidence"})
 @MapperScan(basePackages = {"org.smartmall", "org.agent.ai_service.mapper"}, annotationClass = Mapper.class)
 @EnableConfigurationProperties({AppProperties.class, ProbeProperties.class})
+@EnableScheduling
 public class SmartMallApplication {
     public static void main(String[] args) {
         SpringApplication.run(SmartMallApplication.class, args);

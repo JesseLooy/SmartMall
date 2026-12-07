@@ -1,9 +1,20 @@
 package org.smartmall;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.lettuce.core.RedisFuture;
+import io.lettuce.core.StreamMessage;
+import io.lettuce.core.XReadArgs;
+import io.lettuce.core.api.async.RedisStreamAsyncCommands;
+import io.lettuce.core.models.stream.ClaimedMessages;
 import org.apache.rocketmq.client.producer.SendResult;
 import org.apache.rocketmq.client.producer.SendStatus;
+import org.apache.rocketmq.spring.core.RocketMQTemplate;
 import org.junit.jupiter.api.Test;
+import org.smartmall.common.Json;
+import org.smartmall.order_coupon_service.entity.Coupon.CouponClaim;
+import org.smartmall.order_coupon_service.service.CouponService.CouponClaimConsumer;
+import org.smartmall.order_coupon_service.service.CouponService.CouponStreamRelay;
 import org.smartmall.user_service.util.PasswordUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,22 +23,26 @@ import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.connection.RedisStringCommands;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.messaging.Message;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPairGenerator;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -36,6 +51,8 @@ import static org.mockito.Mockito.*;
 class StorefrontMergeTest extends MallIntegrationTest {
     @Autowired TestRestTemplate http;
     @Autowired JdbcTemplate db;
+    @Autowired CouponClaimConsumer couponConsumer;
+    @Autowired Json json;
     @MockitoBean StringRedisTemplate redis;
 
     @DynamicPropertySource
@@ -76,13 +93,37 @@ class StorefrontMergeTest extends MallIntegrationTest {
         headers.setBearerAuth(login.path("data").asText());
         headers.set("user_id", "999");
 
-        ValueOperations<String,String> values = mock(ValueOperations.class);
-        when(redis.opsForValue()).thenReturn(values);
-        when(values.get("coupon:receive:15:7")).thenReturn("0");
-        when(redis.execute(any(RedisScript.class), eq(List.of("coupon:15","coupon:receive:15:7")))).thenReturn(0L);
+        var couponKeys = List.of(CouponClaim.stockKey(15), CouponClaim.STREAM);
+        AtomicLong proposedId = new AtomicLong();
+        headers.set("Idempotency-Key", "claim-1");
+        when(redis.execute(any(RedisScript.class), eq(couponKeys),
+                eq("15"), eq("7"), eq("claim-1"), anyString(), eq(""))).thenReturn(5L, 4L);
+        when(redis.execute(any(RedisScript.class), eq(couponKeys),
+                eq("15"), eq("7"), eq("claim-1"), anyString(), eq("0"))).thenAnswer(call -> {
+            proposedId.set(Long.parseLong(call.<String>getArgument(5)));
+            return 0L;
+        });
+
         var claimed = http.exchange("/api/coupon/15/receive", HttpMethod.POST, new HttpEntity<>(headers), JsonNode.class);
-        assertThat(claimed.getBody().path("code").asInt()).isEqualTo(200);
-        assertThat(db.queryForObject("SELECT user_id FROM user_coupon WHERE coupon_id=15", Long.class)).isEqualTo(7L);
+        assertThat(claimed.getBody().path("data").path("status").asText()).isEqualTo("PROCESSING");
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM user_coupon WHERE coupon_id=15", Integer.class)).isZero();
+
+        long requestedAt = Instant.now().getEpochSecond();
+        var claim = new CouponClaim(15, 7, "claim-1", proposedId.get(), requestedAt);
+        couponConsumer.onMessage(json.write(claim));
+        couponConsumer.onMessage(json.write(claim));
+        var duplicate = http.exchange("/api/coupon/15/receive", HttpMethod.POST, new HttpEntity<>(headers), JsonNode.class);
+        assertThat(duplicate.getBody().path("data").path("status").asText()).isEqualTo("RECEIVED");
+        var result = http.exchange("/api/coupon/15/requests/claim-1", HttpMethod.GET,
+                new HttpEntity<>(headers), JsonNode.class);
+        assertThat(result.getBody().path("data").path("userCouponId").asText()).isEqualTo(Long.toString(proposedId.get()));
+        // Even if Redis re-reserves the same request after a rollback, the original coupon remains authoritative.
+        var reReserved = new CouponClaim(15, 7, "claim-1", proposedId.get() + 1, requestedAt);
+        couponConsumer.onMessage(json.write(reReserved));
+        assertThat(db.queryForList("SELECT user_id FROM user_coupon WHERE coupon_id=15", Long.class)).containsExactly(7L);
+        assertThat(db.queryForObject("SELECT remain_stock FROM coupon WHERE coupon_id=15", Integer.class)).isEqualTo(19);
+        verify(redis).execute(any(RedisScript.class), eq(List.of(CouponClaim.stockKey(15))),
+                eq("request:7:claim-1"), eq("user:7"), eq(Long.toString(proposedId.get() + 1)), eq("19"));
 
         String mapping = "seckill:order:51:7";
         when(redis.execute(any(RedisScript.class), eq(List.of("seckill:product:51", mapping)), anyString())).thenReturn(0L);
@@ -114,5 +155,88 @@ class StorefrontMergeTest extends MallIntegrationTest {
         assertThat(pay.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(pay.getBody()).contains("sandbox.example.test", "alipay.trade.page.pay", "sign",
                 cache.get(mapping).substring("order:".length()), "19.90");
+    }
+
+    @Test
+    void databaseRejectsExcessClaimsAndRollsBackFailedInserts() {
+        db.update("""
+                INSERT INTO coupon VALUES
+                (21,1,DATEADD('DAY',-1,NOW()),DATEADD('DAY',1,NOW()),DATEADD('DAY',3,NOW()),1,1),
+                (22,1,DATEADD('DAY',-1,NOW()),DATEADD('DAY',1,NOW()),DATEADD('DAY',3,NOW()),2,1)
+                """);
+        long now = Instant.now().getEpochSecond();
+        couponConsumer.onMessage(json.write(new CouponClaim(21, 10, "first", 2101, now)));
+        couponConsumer.onMessage(json.write(new CouponClaim(21, 11, "second", 2102, now)));
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM user_coupon WHERE coupon_id=21", Integer.class)).isEqualTo(1);
+        assertThat(db.queryForObject("SELECT reason FROM coupon_claim_result WHERE request_id='second'", String.class))
+                .isEqualTo("优惠券库存不足");
+
+        // An insert failure after decrement must roll back the whole consumer transaction.
+        assertThatThrownBy(() -> couponConsumer.onMessage(json.write(new CouponClaim(22, 12, "collision", 2101, now))))
+                .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
+        assertThat(db.queryForObject("SELECT remain_stock FROM coupon WHERE coupon_id=22", Integer.class)).isEqualTo(2);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM coupon_claim_result WHERE request_id='collision'", Integer.class))
+                .isZero();
+
+        couponConsumer.onMessage(json.write(new CouponClaim(22, 12, "allowed", 2201, now)));
+        couponConsumer.onMessage(json.write(new CouponClaim(22, 12, "over-limit", 2202, now)));
+        assertThat(db.queryForObject("SELECT remain_stock FROM coupon WHERE coupon_id=22", Integer.class)).isEqualTo(1);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM user_coupon WHERE coupon_id=22", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void relayAcknowledgesOnlyAfterRocketMqConfirmsAndReclaimsPendingEntries() throws Exception {
+        StringRedisTemplate streamRedis = mock(StringRedisTemplate.class);
+        var connection = mock(RedisConnection.class);
+        RedisStreamAsyncCommands<byte[], byte[]> nativeCommands = mock(RedisStreamAsyncCommands.class);
+        when(connection.getNativeConnection()).thenReturn(nativeCommands);
+        when(streamRedis.execute(any(RedisCallback.class))).thenAnswer(call ->
+                call.<RedisCallback<?>>getArgument(0).doInRedis(connection));
+        var groupCreated = completed("OK");
+        when(nativeCommands.xgroupCreate(any(), any(), any())).thenReturn(groupCreated);
+
+        var streamKey = bytes(CouponClaim.STREAM);
+        var entry = new StreamMessage<>(streamKey, "1-0", Map.of(
+                bytes("couponId"), bytes("15"), bytes("userId"), bytes("7"),
+                bytes("requestId"), bytes("claim-1"), bytes("userCouponId"), bytes("720"),
+                bytes("requestedAt"), bytes("1700000000")));
+        var nonePending = completed(new ClaimedMessages<byte[], byte[]>("0-0", List.of()));
+        var reclaimed = completed(new ClaimedMessages<>("0-0", List.of(entry)));
+        when(nativeCommands.xautoclaim(any(), any())).thenReturn(nonePending, reclaimed);
+        var oneFresh = completed(List.of(entry));
+        var noneFresh = completed(List.<StreamMessage<byte[], byte[]>>of());
+        when(nativeCommands.xreadgroup(any(), any(), any(XReadArgs.StreamOffset[].class)))
+                .thenReturn(oneFresh, noneFresh);
+
+        RocketMQTemplate broker = mock(RocketMQTemplate.class);
+        var uncertain = new SendResult();
+        uncertain.setSendStatus(SendStatus.FLUSH_DISK_TIMEOUT);
+        var accepted = new SendResult();
+        accepted.setSendStatus(SendStatus.SEND_OK);
+        when(broker.syncSend(eq(CouponClaim.TOPIC), any(Message.class), eq(2000L)))
+                .thenReturn(uncertain, accepted);
+
+        CouponStreamRelay relay = new CouponStreamRelay(streamRedis, broker, new Json(new ObjectMapper()));
+        relay.relay();
+        verify(streamRedis, never()).execute(any(RedisScript.class), anyList(), anyString(), anyString());
+        relay.relay();
+        var sequence = inOrder(broker, streamRedis);
+        sequence.verify(broker, times(2)).syncSend(eq(CouponClaim.TOPIC), any(Message.class), eq(2000L));
+        sequence.verify(streamRedis).execute(argThat((RedisScript<Long> script) ->
+                        script.getScriptAsString().contains("XACK")),
+                eq(List.of(CouponClaim.STREAM)), eq(CouponClaim.GROUP), eq("1-0"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> RedisFuture<T> completed(T value) throws Exception {
+        RedisFuture<T> future = mock(RedisFuture.class);
+        when(future.await(anyLong(), any(TimeUnit.class))).thenReturn(true);
+        when(future.get()).thenReturn(value);
+        return future;
+    }
+
+    private static byte[] bytes(String value) {
+        return value.getBytes(StandardCharsets.UTF_8);
     }
 }

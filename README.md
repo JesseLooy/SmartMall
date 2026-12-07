@@ -10,7 +10,7 @@ SmartMall 是一个 Java 21、Spring Boot 3.5.16 的模块化单体。页面、�
 .\mvnw.cmd clean verify
 ```
 
-实际运行需要 MySQL、Redis 和支持定时消息的 RocketMQ 5.x Broker。RocketMQ 使用 `seckill-order-topic` 和 `seckill-stock-topic`。生产者、两个消费者都从同一套环境变量读取 ACL 凭据。使用原数据库和原 Redis 时，继续使用原商城的 Base64 编码 JWT 签名密钥，现有用户代码和库存键都可以沿用。新建库的初始化方法见下表。
+实际运行需要 MySQL、Redis 和支持定时消息的 RocketMQ 5.x Broker。RocketMQ 使用 `seckill-order-topic`、`seckill-stock-topic` 和 `coupon-claim-topic`。生产者和消费者从同一套环境变量读取 ACL 凭据。使用原数据库和原 Redis 时，继续使用原商城的 Base64 编码 JWT 签名密钥，现有用户代码和库存键都可以沿用。新建库的初始化方法见下表。
 
 | 用途 | 启动前配置 |
 | --- | --- |
@@ -33,11 +33,16 @@ java -jar .\target\smartmall-1.0.0.jar
 | --- | --- |
 | 空 MySQL 库 | 使用 `utf8mb4` 创建 `smartmall`，依次执行 `db/mysql/user.sql`、`product.sql`、`coupon.sql`、`seckill.sql`、`order.sql`、`probe.sql`。商品脚本含 140 件演示商品和同源图片。已有业务库请按缺失对象选择脚本，商品种子会更新同 ID 的记录 |
 | 登录 | 页面 `/page/user/login`，接口 `POST /api/user/login`。已有用户沿用 BCrypt 密码；空库需先写入自己的用户记录。后续商城请求使用 `Authorization: Bearer <JWT>` |
-| 领券 | `GET /api/coupon/list`、`POST /api/coupon/{couponId}/receive`。预热读取有效期内的券，Redis Lua 校验库存和个人上限，然后 MySQL 写入领取记录 |
+| 领券 | `GET /api/coupon/list`、`POST /api/coupon/{couponId}/receive`。请求携带 `Idempotency-Key`。Lua 扣减库存、占用个人名额并写入 Stream，转发到 RocketMQ 后异步写入 MySQL。用 `GET /api/coupon/{couponId}/requests/{requestId}` 查询结果 |
 | 秒杀与支付 | `GET /api/seckill/list`、`GET /api/seckill/sec-checkout?seckillProductId=…`、`POST /api/seckill/pay`。支付请求按登录用户读取待付缓存，生成支付宝页面签名表单。当前源码有支付返回页，异步通知处理端需要另行接入 |
 | AI 选品 | 在 PostgreSQL 启用 pgvector，执行 `db/postgresql/catalog.sql` 和 `probe.sql`。配置 `PG_URL` 后，携带 `X-Probe-Token` 调用 `POST /internal/products/{id}/index` 生成商品向量。商城页面 `/page/user/customer-service` 会调用 `GET /ai/chat?msg=…`，也支持 `POST /ai/chat` 的 `{"msg":"…"}` |
 | 诊断 | 工作台 `/evidence/index.html`，诊断接口在 `/evidence/ai/**`，原商城按订单号诊断的 `GET /ai/diagnosis?msg=…` 仍可用。工作台默认使用 demo 证据。设置 `APP_MODE=live` 并配置独立口令可读实际探针数据，观测数据通过 `/internal/observations` 录入；`LLM_ENABLED` 只控制该工作台的模型调用 |
 | 指标 | `/actuator/health`、`/actuator/prometheus`。采集指标使用诊断 admin 账号的 HTTP Basic 认证，应用标签为 `application="smartmall"` |
+
+领券转发需要 Redis 6.2 或更高版本。Redis Stream 的消费组在应用启动后创建，RocketMQ 需有普通主题 `coupon-claim-topic`。已有数据库先停掉旧版领券，再重新执行 `db/mysql/coupon.sql` 创建领取结果表并按历史已发券数量校正剩余库存。新代码从校正后的 MySQL 库存预热新的 Redis 键。
+
+POST 返回 `PROCESSING` 表示 Redis 已预占。重复提交时复用同一个 `Idempotency-Key`。状态接口返回 `RECEIVED` 后才表示 MySQL 发券已提交。
+
 
 ## 源码版本与验证边界
 

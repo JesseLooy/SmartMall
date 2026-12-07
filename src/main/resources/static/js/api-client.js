@@ -219,6 +219,10 @@
       saveMockState(mockState);
       return { couponId: id, status: "RECEIVED" };
     }
+    if (/^\/api\/coupon\/[^/]+\/requests\/[^/]+$/.test(path) && method === "GET") {
+      const id = path.split("/")[3];
+      return { status: mockState.claimedCoupons.includes(id) ? "RECEIVED" : "NOT_FOUND" };
+    }
     if (path === ep.myCoupons) {
       const mine = coupons.filter((item) => mockState.claimedCoupons.includes(item.id) || mockState.usedCoupons.includes(item.id));
       if (query.status === "USED") return mine.filter((item) => mockState.usedCoupons.includes(item.id)).map((item) => ({ ...item, status: "USED" }));
@@ -320,7 +324,10 @@
     },
     coupon: {
       list: () => request(config.endpoints.couponList),
-      receive: (id) => request(config.endpoints.couponReceive(id), { method: "POST" }),
+      receive: (id, requestId) => request(config.endpoints.couponReceive(id), {
+        method: "POST", headers: { "Idempotency-Key": requestId },
+      }),
+      claimStatus: (id, requestId) => request(config.endpoints.couponClaimStatus(id, requestId)),
       mine: (status) => request(config.endpoints.myCoupons, { query: { status } }),
     },
     order: {

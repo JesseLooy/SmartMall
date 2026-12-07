@@ -52,7 +52,20 @@ document.addEventListener("DOMContentLoaded", () => {
     return Number.isNaN(timestamp) ? null : timestamp;
   }
 
+  function pendingKey(couponId) {
+    const user = UI.getUser();
+    return "smartmall:coupon-claim:" + (user?.userId || user?.username || "") + ":" + couponId;
+  }
+
+  function newRequestId() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+
   function availability(coupon) {
+    if (sessionStorage.getItem(pendingKey(coupon.couponId))) {
+      return { disabled: false, label: "查询领取结果", statusText: "领取待确认" };
+    }
     const now = Date.now();
     const receiveStart = toTimestamp(coupon.receiveStartTime);
     const receiveEnd = toTimestamp(coupon.receiveEndTime);
@@ -102,18 +115,35 @@ document.addEventListener("DOMContentLoaded", () => {
     container.querySelectorAll("[data-coupon-id]:not(:disabled)").forEach((button) => {
       button.addEventListener("click", async () => {
         if (!UI.requireLogin("coupons")) return;
+        const couponId = button.dataset.couponId;
+        const key = pendingKey(couponId);
+        const pending = sessionStorage.getItem(key);
+        const requestId = pending || newRequestId();
+        sessionStorage.setItem(key, requestId);
         button.disabled = true;
         button.textContent = "领取中……";
         try {
-          // POST /api/coupon/{id}/receive -> 成功后重新请求 #coupon-list
-          await Api.coupon.receive(button.dataset.couponId);
-          UI.toast("优惠券领取成功");
-          loadCoupons();
+          let result = pending ? await Api.coupon.claimStatus(couponId, requestId) : null;
+          if (!result || result.status === "NOT_FOUND") {
+            result = await Api.coupon.receive(couponId, requestId);
+          }
+          for (const delay of [500, 1000, 2000]) {
+            if (result.status !== "PROCESSING") break;
+            await new Promise(resolve => setTimeout(resolve, delay));
+            result = await Api.coupon.claimStatus(couponId, requestId);
+          }
+          if (result.status === "RECEIVED" || result.status === "REJECTED") {
+            sessionStorage.removeItem(key);
+            UI.toast(result.message || "优惠券领取成功");
+            loadCoupons();
+            return;
+          }
+          UI.toast(result.message || "领取处理中，请稍后查询");
         } catch (error) {
-          button.disabled = false;
-          button.textContent = "立即领取";
           UI.toast(error.message);
         }
+        button.disabled = false;
+        button.textContent = "查询领取结果";
       });
     });
   }
