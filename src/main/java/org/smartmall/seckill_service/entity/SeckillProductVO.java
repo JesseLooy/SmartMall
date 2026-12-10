@@ -1,5 +1,6 @@
 package org.smartmall.seckill_service.entity;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -40,4 +41,10 @@ public class SeckillProductVO {
     private String brand;
 
     private Integer sales;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String orderId;
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String orderStatus;
 }

@@ -47,7 +47,8 @@ public class MallSecurity {
                         .requestMatchers(HttpMethod.GET, "/", "/page/**", "/user/**", "/pay/success",
                                 "/css/**", "/js/**", "/img/**", "/assets/**", "/mall-file/**",
                                 "/favicon.ico", "/ai/chat", "/chat").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/user/login", "/user/login", "/ai/chat").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/user/login", "/user/login", "/ai/chat",
+                                "/pay/notify", "/api/payment/notify").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
                 .build();

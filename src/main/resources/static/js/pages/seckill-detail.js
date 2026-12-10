@@ -49,6 +49,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     return {
       seckillProductId,
+      orderStatus: firstValue(source, "orderStatus"),
       activityId,
       productId,
       productName: readProduct("productName", "product_name", "name", "title") || `秒杀商品 ${productId || ""}`.trim(),
@@ -72,40 +73,11 @@ document.addEventListener("DOMContentLoaded", () => {
     return String(value).replace("T", " ").replace(/\.\d+$/, "").slice(0, 16);
   }
 
-  function submitPaymentForm(html) {
-    const wrapper = document.createElement("div");
-    wrapper.hidden = true;
-    wrapper.innerHTML = html;
-    const form = wrapper.querySelector("form");
-    if (!form) throw new Error("付款接口返回的支付表单无效");
-    document.body.appendChild(wrapper);
-    form.submit();
-  }
-
-  function openPaymentResult(result) {
-    const html = typeof result === "string" && /^\s*</.test(result)
-      ? result
-      : firstValue(result, "formHtml", "payForm", "html");
-    if (html) {
-      submitPaymentForm(String(html));
-      return;
-    }
-
-    const payUrl = typeof result === "string"
-      ? result
-      : firstValue(result, "payUrl", "paymentUrl", "url");
-    if (!payUrl) throw new Error("付款接口未返回 payUrl 或支付表单");
-
-    const target = new URL(String(payUrl), location.origin);
-    if (!["http:", "https:"].includes(target.protocol)) throw new Error("付款地址无效");
-    location.href = target.href;
-  }
-
   function render(data) {
     const originalPrice = data.originalPrice !== null && data.originalPrice > data.seckillPrice
       ? `<span class="original-price">¥${UI.money(data.originalPrice)}</span>`
       : "";
-    const disabled = data.seckillStock <= 0;
+    const disabled = data.seckillStock <= 0 && data.orderStatus !== "PENDING";
     const productIdText = data.productId || "未提供";
 
     container.innerHTML = `<div class="detail-layout">
@@ -146,17 +118,15 @@ document.addEventListener("DOMContentLoaded", () => {
       button.disabled = true;
       button.textContent = "正在提交订单……";
 
-      const paymentRequest = {
-        seckillProductId: data.seckillProductId,
-        quantity: 1,
-        payType: "ALIPAY",
-      };
-      if (userCouponId) paymentRequest.userCouponId = userCouponId;
-
       try {
-        // POST /api/seckill/pay；ApiClient 自动携带 Authorization: Bearer <JWT>。
-        const result = await Api.seckill.pay(paymentRequest);
-        openPaymentResult(result);
+        const result = await Api.seckill.purchase(data.seckillProductId, { userCouponId });
+        if (result.orderId) {
+          location.href = "/page/user/order-detail?orderId=" + encodeURIComponent(result.orderId);
+        } else if (result.requestId) {
+          location.href = "/page/user/seckill-result?requestId=" + encodeURIComponent(result.requestId);
+        } else {
+          throw new Error("下单接口未返回订单号");
+        }
       } catch (error) {
         button.disabled = false;
         button.innerHTML = `${UI.icon("bolt")} 立即下单 ¥${UI.money(data.seckillPrice)}`;

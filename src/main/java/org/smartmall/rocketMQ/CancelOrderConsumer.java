@@ -188,464 +188,107 @@ public class CancelOrderConsumer
      * 真正的消费业务
      * =====================================================
      */
-    private void consume(
-            String message,
-            Long orderId
-    ) {
-
-        /*
-         * =====================================================
-         * 1. 解析消息
-         * =====================================================
-         */
-
-        String[] keys =
-                message.split("&", 2);
-
-
-        if (keys.length != 2) {
-
-            throw new IllegalArgumentException(
-                    "Invalid cancel order message: "
-                            + message
-            );
+    private void consume(String message, Long orderId) {
+        String[] keys = message.split("&", 2);
+        if (keys.length != 2 || orderId == null) {
+            throw new IllegalArgumentException("Invalid cancel order message: " + message);
         }
-
-
-        String orderKey =
-                keys[0];
-
-        String mappingKey =
-                keys[1];
-
-
-        /*
-         * =====================================================
-         * 2. Redis 查询订单
-         * =====================================================
-         */
-
-        String orderJson;
-
-        long redisQueryStart =
-                System.nanoTime();
-
-
+        String orderKey = keys[0];
+        String mappingKey = keys[1];
+        RLock lock = redissonClient.getLock("lock:" + orderKey);
+        long lockStart = System.nanoTime();
+        boolean locked;
         try {
-            faultInjector.inject(
-                    "REDIS_QUERY_ERROR"
-            );
-            orderJson =
-                    orderMetrics.recordTime(
-                            "redis.order.query",
-                            () ->
-                                    redisTemplate
-                                            .opsForValue()
-                                            .get(orderKey)
-                    );
-
-
-            appendTrace(
-                    orderId,
-                    "REDIS",
-                    "redis.order.query",
-                    "SUCCESS",
-                    costMs(redisQueryStart),
-
-                    orderJson == null
-                            ? "MISS"
-                            : "HIT",
-
-                    null
-            );
-
-
-        } catch (Exception e) {
-
-            appendTrace(
-                    orderId,
-                    "REDIS",
-                    "redis.order.query",
-                    "FAILED",
-                    costMs(redisQueryStart),
-                    e.getMessage(),
-                    e.getClass().getSimpleName()
-            );
-
-            throw e;
+            faultInjector.inject("REDIS_LOCK_ERROR");
+            locked = lock.tryLock(1, TimeUnit.SECONDS);
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while acquiring order lock", failure);
+        } catch (RuntimeException failure) {
+            appendTrace(orderId, "REDIS", "redis.order.lock.acquire", "FAILED", costMs(lockStart),
+                    failure.getMessage(), failure.getClass().getSimpleName());
+            throw failure;
         }
-
-
-        /*
-         * Redis 没有订单：
-         *
-         * Redis本身没有失败，
-         * 可能已经被之前的消息处理完成。
-         *
-         * 因此幂等返回。
-         */
-        if (orderJson == null) {
-
-            log.info(
-                    "Order cache not found, skip cancel message, orderKey={}",
-                    orderKey
-            );
-
+        if (!locked) {
+            appendTrace(orderId, "REDIS", "redis.order.lock.acquire", "SUCCESS", costMs(lockStart),
+                    "LOCK_NOT_ACQUIRED", null);
+            sendCancelMessage(orderId, orderKey, mappingKey, 60);
             return;
         }
 
-
-        /*
-         * =====================================================
-         * 3. JSON反序列化
-         * =====================================================
-         */
-
-        Order order;
-
         try {
-
-            order =
-                    orderJsonCodec.read(
-                            orderJson,
-                            Order.class
-                    );
-
-        } catch (Exception e) {
-
-            appendTrace(
-                    orderId,
-                    "REDIS",
-                    "redis.order.deserialize",
-                    "FAILED",
-                    0L,
-                    e.getMessage(),
-                    e.getClass().getSimpleName()
-            );
-
-            throw e;
-        }
-
-
-        if (order == null) {
-
-            appendTrace(
-                    orderId,
-                    "REDIS",
-                    "redis.order.deserialize",
-                    "FAILED",
-                    0L,
-                    "ORDER_OBJECT_NULL",
-                    null
-            );
-
-            return;
-        }
-
-
-        LocalDateTime now =
-                LocalDateTime.now();
-
-        LocalDateTime expireTime =
-                order.getExpireTime();
-
-
-        /*
-         * =====================================================
-         * 4. 获取分布式锁
-         * =====================================================
-         */
-
-        String lockKey =
-                "lock:" + orderKey;
-
-
-        RLock lock =
-                redissonClient.getLock(
-                        lockKey
-                );
-
-
-        boolean locked = false;
-
-        long lockStart =
-                System.nanoTime();
-
-
-        try {
-
-            try {
-                faultInjector.inject(
-                        "REDIS_LOCK_ERROR"
-                );
-                locked =
-                        lock.tryLock(
-                                1,
-                                TimeUnit.SECONDS
-                        );
-
-
-                /*
-                 * tryLock正常返回，但是没有获取到锁。
-                 *
-                 * 这不属于技术异常，
-                 * 因此状态仍然记 SUCCESS，
-                 * message 表示没有拿到。
-                 */
-                appendTrace(
-                        orderId,
-                        "REDIS",
-                        "redis.order.lock.acquire",
-                        "SUCCESS",
-                        costMs(lockStart),
-
-                        locked
-                                ? "LOCK_ACQUIRED"
-                                : "LOCK_NOT_ACQUIRED",
-
-                        null
-                );
-
-
-            } catch (Exception e) {
-
-                Thread.currentThread()
-                        .interrupt();
-
-
-                appendTrace(
-                        orderId,
-                        "REDIS",
-                        "redis.order.lock.acquire",
-                        "FAILED",
-                        costMs(lockStart),
-                        e.getMessage(),
-                        e.getClass().getSimpleName()
-                );
-
-
-                throw new RuntimeException(e);
+            appendTrace(orderId, "REDIS", "redis.order.lock.acquire", "SUCCESS", costMs(lockStart),
+                    "LOCK_ACQUIRED", null);
+            // 重投可能和首次消费并发。拿到锁后再读取，避免使用已经清理的订单。
+            Order order = readCachedOrder(orderId, orderKey);
+            if (order == null) {
+                order = orderMapper.getOrderById(Long.toString(orderId));
+                if (order == null) {
+                    return;
+                }
             }
 
-
-            /*
-             * =====================================================
-             * 5. 没有拿到锁
-             *
-             * 稍后重新投递
-             * =====================================================
-             */
-
-            if (!locked) {
-
-                sendCancelMessage(
-                        orderId,
-                        orderKey,
-                        mappingKey,
-                        60
-                );
-
+            LocalDateTime now = LocalDateTime.now();
+            if (now.isBefore(order.getExpireTime())) {
+                long delay = Math.max(Duration.between(now, order.getExpireTime()).getSeconds(), 1);
+                appendTrace(orderId, "MQ", "order.expire.check", "SUCCESS", 0L, "ORDER_NOT_EXPIRED", null);
+                sendCancelMessage(orderId, orderKey, mappingKey, delay);
                 return;
             }
 
-
-            /*
-             * =====================================================
-             * 6. 订单已经过期
-             * =====================================================
-             */
-
-            if (!now.isBefore(expireTime)) {
-
-
-                /*
-                 * =================================================
-                 * 6.1 MySQL订单落库
-                 * =================================================
-                 */
-
-                long mysqlStart =
-                        System.nanoTime();
-
-
-                try {
-
-                    orderMetrics.recordTime(
-                            "mysql.order.insert",
-                            () -> {
-                                faultInjector.inject(
-                                        "MYSQL_INSERT_ERROR"
-                                );
-                                orderMapper.insert(
-                                        order
-                                );
-                            }
-
-                    );
-
-
-                    orderMetrics.mysqlInsertSuccess();
-
-
-                    appendTrace(
-                            orderId,
-                            "MYSQL",
-                            "mysql.order.insert",
-                            "SUCCESS",
-                            costMs(mysqlStart),
-                            "INSERT_SUCCESS",
-                            null
-                    );
-
-
-                } catch (Exception e) {
-
-                    orderMetrics.mysqlInsertFail();
-
-
-                    appendTrace(
-                            orderId,
-                            "MYSQL",
-                            "mysql.order.insert",
-                            "FAILED",
-                            costMs(mysqlStart),
-                            e.getMessage(),
-                            e.getClass().getSimpleName()
-                    );
-
-
-                    /*
-                     * 继续抛异常，
-                     * 让 RocketMQ 后续重试。
-                     */
-                    throw e;
-                }
-
-
-                /*
-                 * =================================================
-                 * 6.2 删除 Redis 订单数据
-                 * =================================================
-                 */
-
-                long deleteStart =
-                        System.nanoTime();
-
-
-                try {
-                    faultInjector.inject(
-                            "REDIS_DELETE_ERROR"
-                    );
-                    redisTemplate.delete(
-                            orderKey
-                    );
-
-                    redisTemplate.delete(
-                            mappingKey
-                    );
-
-
-                    appendTrace(
-                            orderId,
-                            "REDIS",
-                            "redis.order.delete",
-                            "SUCCESS",
-                            costMs(deleteStart),
-                            "ORDER_CACHE_DELETED",
-                            null
-                    );
-
-
-                } catch (Exception e) {
-
-                    appendTrace(
-                            orderId,
-                            "REDIS",
-                            "redis.order.delete",
-                            "FAILED",
-                            costMs(deleteStart),
-                            e.getMessage(),
-                            e.getClass().getSimpleName()
-                    );
-
-                    throw e;
-                }
-
-
-                /*
-                 * =================================================
-                 * 6.3 发送库存回补消息
-                 * =================================================
-                 */
-
-                sendRestockMessage(
-                        orderId,
-                        orderKey
-                );
-
-
-                return;
-            }
-
-
-            /*
-             * =====================================================
-             * 7. 订单暂时还没有过期
-             *
-             * 重新发送延迟取消消息
-             * =====================================================
-             */
-
-            long delaySeconds =
-                    Duration.between(
-                            now,
-                            expireTime
-                    ).getSeconds();
-
-
-            delaySeconds =
-                    Math.max(
-                            delaySeconds,
-                            1
-                    );
-
-
-            appendTrace(
-                    orderId,
-                    "MQ",
-                    "order.expire.check",
-                    "SUCCESS",
-                    0L,
-                    "ORDER_NOT_EXPIRED, delaySeconds="
-                            + delaySeconds,
-                    null
-            );
-
-
-            sendCancelMessage(
-                    orderId,
-                    orderKey,
-                    mappingKey,
-                    delaySeconds
-            );
-
-
+            persistOrder(order);
+            sendRestockMessage(orderId, orderKey);
         } finally {
-
-            /*
-             * 必须确保：
-             *
-             * 1. 当前确实拿到了锁
-             * 2. 锁属于当前线程
-             */
-            if (locked
-                    && lock.isHeldByCurrentThread()) {
-
+            if (lock.isHeldByCurrentThread()) {
                 lock.unlock();
             }
         }
     }
 
+    private Order readCachedOrder(long orderId, String orderKey) {
+        String orderJson;
+        long start = System.nanoTime();
+        try {
+            faultInjector.inject("REDIS_QUERY_ERROR");
+            orderJson = orderMetrics.recordTime("redis.order.query", () -> redisTemplate.opsForValue().get(orderKey));
+            appendTrace(orderId, "REDIS", "redis.order.query", "SUCCESS", costMs(start),
+                    orderJson == null ? "MISS" : "HIT", null);
+        } catch (RuntimeException failure) {
+            appendTrace(orderId, "REDIS", "redis.order.query", "FAILED", costMs(start),
+                    failure.getMessage(), failure.getClass().getSimpleName());
+            throw failure;
+        }
+        if (orderJson == null) {
+            return null;
+        }
+        try {
+            return orderJsonCodec.read(orderJson, Order.class);
+        } catch (RuntimeException failure) {
+            appendTrace(orderId, "REDIS", "redis.order.deserialize", "FAILED", 0L,
+                    failure.getMessage(), failure.getClass().getSimpleName());
+            throw failure;
+        }
+    }
+
+    private Order persistOrder(Order order) {
+        long start = System.nanoTime();
+        long orderId = order.getOrderId();
+        try {
+            Order persisted = orderMetrics.recordTime("mysql.order.insert", () -> {
+                faultInjector.inject("MYSQL_INSERT_ERROR");
+                return orderMapper.persistReservation(order);
+            });
+            orderMetrics.mysqlInsertSuccess();
+            appendTrace(orderId, "MYSQL", "mysql.order.insert", "SUCCESS", costMs(start),
+                    persisted == order ? "INSERT_SUCCESS" : "ORDER_ALREADY_PERSISTED", null);
+            return persisted;
+        } catch (RuntimeException failure) {
+            orderMetrics.mysqlInsertFail();
+            appendTrace(orderId, "MYSQL", "mysql.order.insert", "FAILED", costMs(start),
+                    failure.getMessage(), failure.getClass().getSimpleName());
+            throw failure;
+        }
+    }
 
     /**
      * =====================================================
@@ -767,7 +410,7 @@ public class CancelOrderConsumer
 
                                                     orderKey,
 
-                                                    60 * 15
+                                                    1
                                             )
                     );
 

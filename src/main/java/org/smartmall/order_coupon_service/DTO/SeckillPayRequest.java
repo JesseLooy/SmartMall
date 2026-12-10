@@ -5,6 +5,7 @@ import lombok.Data;
 @Data
 public class SeckillPayRequest {
 
+    private Long orderId;
     private Long seckillProductId;
 
     private Integer quantity;

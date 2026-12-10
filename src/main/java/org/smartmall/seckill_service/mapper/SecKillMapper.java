@@ -2,6 +2,7 @@ package org.smartmall.seckill_service.mapper;
 
 import org.apache.ibatis.annotations.Param;
 
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
@@ -15,6 +16,42 @@ import java.util.List;
 
 @Mapper
 public interface SecKillMapper {
+
+    record StockPreparation(long expireTimeMs, String checkoutProduct) { }
+
+    @Insert("""
+        INSERT INTO seckill_stock_preparation (seckill_product_id, expire_time_ms, checkout_product)
+        VALUES (#{seckillProductId}, #{expireTimeMs}, #{checkoutProduct})
+        """)
+    void enqueueStockPreparation(@Param("seckillProductId") long seckillProductId,
+                                 @Param("expireTimeMs") long expireTimeMs,
+                                 @Param("checkoutProduct") String checkoutProduct);
+
+    @Select("""
+        SELECT seckill_product_id FROM seckill_stock_preparation
+        WHERE next_attempt_at <= CURRENT_TIMESTAMP
+        ORDER BY next_attempt_at, seckill_product_id
+        LIMIT 16
+        """)
+    List<Long> selectDueStockPreparations();
+
+    @Select("""
+        SELECT expire_time_ms AS expireTimeMs, checkout_product AS checkoutProduct
+        FROM seckill_stock_preparation
+        WHERE seckill_product_id = #{seckillProductId} AND next_attempt_at <= CURRENT_TIMESTAMP
+        FOR UPDATE
+        """)
+    StockPreparation lockDueStockPreparation(long seckillProductId);
+
+    @Update("""
+        UPDATE seckill_stock_preparation
+        SET next_attempt_at = TIMESTAMPADD(SECOND, 5, CURRENT_TIMESTAMP)
+        WHERE seckill_product_id = #{seckillProductId} AND next_attempt_at <= CURRENT_TIMESTAMP
+        """)
+    void deferStockPreparation(long seckillProductId);
+
+    @Delete("DELETE FROM seckill_stock_preparation WHERE seckill_product_id = #{seckillProductId}")
+    void completeStockPreparation(long seckillProductId);
 
     @Select("""
         SELECT
@@ -103,6 +140,30 @@ public interface SecKillMapper {
       AND stock >= #{seckillStock}
     """)
     int reserveProductStock(Long productId, int seckillStock);
+
+    @Update("""
+        UPDATE product SET stock = stock + #{quantity}
+        WHERE product_id = #{productId}
+        """)
+    int returnProductStock(@Param("productId") long productId, @Param("quantity") int quantity);
+
+    @Select("""
+        SELECT product_id, seckill_stock FROM seckill_product
+        WHERE seckill_product_id = #{seckillProductId}
+        FOR UPDATE
+        """)
+    SeckillProduct selectAllocationForUpdate(long seckillProductId);
+
+    @Select("""
+        SELECT EXISTS (SELECT 1 FROM seckill_stock_return
+                       WHERE source_type = #{sourceType} AND source_id = #{sourceId})
+        """)
+    boolean stockReturnRecorded(@Param("sourceType") String sourceType, @Param("sourceId") long sourceId);
+
+    @Insert("""
+        INSERT INTO seckill_stock_return (source_type, source_id) VALUES (#{sourceType}, #{sourceId})
+        """)
+    void recordStockReturn(@Param("sourceType") String sourceType, @Param("sourceId") long sourceId);
 
     @Insert("""
     INSERT INTO seckill_product (

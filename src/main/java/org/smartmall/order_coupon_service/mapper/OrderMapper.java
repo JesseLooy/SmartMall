@@ -2,8 +2,11 @@ package org.smartmall.order_coupon_service.mapper;
 
 import org.apache.ibatis.annotations.*;
 import org.smartmall.rpc.dto.Order;
+import org.springframework.dao.DuplicateKeyException;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Mapper
 public interface OrderMapper {
@@ -24,6 +27,7 @@ public interface OrderMapper {
             status,
             pay_type,
             alipay_trade_no,
+            payment_form_issued,
             pay_time,
             expire_time
         ) VALUES (
@@ -41,12 +45,27 @@ public interface OrderMapper {
             #{status},
             #{payType},
             #{alipayTradeNo},
+            #{paymentFormIssued},
             #{payTime},
             #{expireTime}
         )
         """)
     int insert(Order order);
 
+    default Order persistReservation(Order order) {
+        try {
+            insert(order);
+            return order;
+        } catch (DuplicateKeyException conflict) {
+            Order existing = getOrderById(order.getOrderId().toString());
+            if (existing == null || !Objects.equals(existing.getOrderNo(), order.getOrderNo())
+                    || !Objects.equals(existing.getUserId(), order.getUserId())
+                    || !Objects.equals(existing.getSeckillProductId(), order.getSeckillProductId())) {
+                throw conflict;
+            }
+            return existing;
+        }
+    }
 
     @Select("""
     SELECT
@@ -126,7 +145,8 @@ public interface OrderMapper {
         ON o.product_id = p.product_id
 
     WHERE o.user_id = #{userId}
-      AND o.status = #{status}
+      AND (o.status = #{status}
+           OR (#{status} IN ('CANCELED', 'CANCELLED') AND o.status IN ('CANCELED', 'CANCELLED')))
 
     ORDER BY o.create_time DESC
 """)
@@ -184,7 +204,30 @@ public interface OrderMapper {
         WHERE order_id = #{orderId}
         AND status = 'PENDING'
     """)
-    void cancelOrder(String orderId);
+    int cancelOrder(String orderId);
+
+    @Select("SELECT * FROM order_info WHERE order_id = #{orderId} FOR UPDATE")
+    Order lockByOrderId(long orderId);
+
+    @Select("SELECT * FROM order_info WHERE order_id = #{orderId} FOR UPDATE NOWAIT")
+    Order tryLockByOrderId(long orderId);
+
+    @Select("SELECT * FROM order_info WHERE order_no = #{orderNo} FOR UPDATE")
+    Order lockByOrderNo(String orderNo);
+
+    @Update("""
+        UPDATE order_info SET payment_form_issued = TRUE
+        WHERE order_id = #{orderId} AND payment_form_issued = FALSE
+        """)
+    void markPaymentFormIssued(long orderId);
+
+    @Update("""
+        UPDATE order_info
+        SET status = 'PAID', alipay_trade_no = #{tradeNo}, pay_time = #{paidAt}, update_time = NOW()
+        WHERE order_id = #{orderId} AND status = 'PENDING'
+        """)
+    int markPaid(@Param("orderId") long orderId, @Param("tradeNo") String tradeNo,
+                 @Param("paidAt") LocalDateTime paidAt);
 
     @Select("""
         SELECT
@@ -202,6 +245,7 @@ public interface OrderMapper {
             status,
             pay_type,
             alipay_trade_no,
+            payment_form_issued,
             pay_time,
             expire_time,
             create_time,

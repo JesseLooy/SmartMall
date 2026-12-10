@@ -16,13 +16,32 @@ CREATE TABLE IF NOT EXISTS product (
     keywords VARCHAR(255), sales INT
 );
 CREATE TABLE IF NOT EXISTS seckill_activity (
-    activity_id BIGINT PRIMARY KEY, activity_name VARCHAR(100), start_time TIMESTAMP, end_time TIMESTAMP, status INT
+    activity_id BIGINT PRIMARY KEY, activity_name VARCHAR(100), start_time TIMESTAMP, end_time TIMESTAMP, status INT,
+    create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS seckill_product (
     seckill_product_id BIGINT PRIMARY KEY, activity_id BIGINT, product_id BIGINT, seckill_price DECIMAL(10,2),
-    seckill_stock INT, limit_per_user INT
+    seckill_stock INT, limit_per_user INT, create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS seckill_stock_return (
+    source_type VARCHAR(16) NOT NULL, source_id BIGINT NOT NULL,
+    returned_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (source_type, source_id)
+);
+CREATE TABLE IF NOT EXISTS seckill_stock_preparation (
+    seckill_product_id BIGINT PRIMARY KEY, expire_time_ms BIGINT NOT NULL, checkout_product TEXT NOT NULL,
+    next_attempt_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE TABLE IF NOT EXISTS coupon_claim_result (
     coupon_id BIGINT NOT NULL, user_id BIGINT NOT NULL, request_id VARCHAR(64) NOT NULL,
     user_coupon_id BIGINT, reason VARCHAR(100), PRIMARY KEY (coupon_id, user_id, request_id)
+);
+
+CREATE TABLE IF NOT EXISTS order_info (
+    order_id BIGINT PRIMARY KEY, order_no VARCHAR(64) NOT NULL UNIQUE, user_id BIGINT NOT NULL,
+    seckill_product_id BIGINT NOT NULL, product_id BIGINT NOT NULL, user_coupon_id BIGINT,
+    quantity INT NOT NULL, seckill_price DECIMAL(10,2) NOT NULL, total_amount DECIMAL(12,2) NOT NULL,
+    discount_amount DECIMAL(12,2) NOT NULL, pay_amount DECIMAL(12,2) NOT NULL, status VARCHAR(20) NOT NULL,
+    pay_type VARCHAR(20) NOT NULL, alipay_trade_no VARCHAR(64) UNIQUE, payment_form_issued BOOLEAN, pay_time TIMESTAMP,
+    expire_time TIMESTAMP NOT NULL, create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    update_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

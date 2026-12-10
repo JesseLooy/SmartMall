@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
     PENDING: ["待支付", "status-pending"],
     PAID: ["已支付", "status-paid"],
     DONE: ["已完成", "status-done"],
+    CANCELED: ["已取消", "status-cancelled"],
     CANCELLED: ["已取消", "status-cancelled"],
     CLOSED: ["已关闭", "status-cancelled"],
     AFTER_SALE: ["售后处理中", "status-after-sale"],
@@ -55,8 +56,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const oldProduct = order.product || {};
-    // orderId 是 19 位 Long，JSON 数字会丢失精度；orderNo 是字符串且与 orderId 相同。
-    const id = text(order.orderNo ?? order.id ?? order.orderId, "");
+    const id = text(order.orderId ?? order.id ?? order.orderNo, "");
     const productId = text(order.productId ?? oldProduct.id);
     const seckillProductId = text(
       order.seckillProductId ?? oldProduct.seckillProductId ?? oldProduct.id,
@@ -101,7 +101,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const order = normalizeOrder(rawOrder);
     const safeId = UI.escapeHtml(order.id || "未知订单");
     const encodedId = encodeURIComponent(order.id);
-    const disabledStatus = ["CANCELLED", "CLOSED"].includes(order.status);
+    const disabledStatus = ["CANCELED", "CANCELLED", "CLOSED"].includes(order.status);
 
     return `<article class="order-card">
       <div class="order-head">

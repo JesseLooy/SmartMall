@@ -53,6 +53,9 @@ public class Order implements Serializable {
 
     private String alipayTradeNo;
 
+    // null marks legacy orders whose payment form may lack an absolute deadline.
+    private Boolean paymentFormIssued;
+
     private LocalDateTime payTime;
 
     private LocalDateTime expireTime;

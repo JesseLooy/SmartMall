@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS order_info (
         COMMENT 'PENDING待支付、PAID已支付、CANCELLED已取消、CLOSED已关闭、REFUNDING退款中、REFUNDED已退款',
     pay_type            VARCHAR(20)    NOT NULL DEFAULT 'ALIPAY' COMMENT '支付方式',
     alipay_trade_no     VARCHAR(64)    NULL COMMENT '支付宝交易号',
+    payment_form_issued BOOLEAN        NULL COMMENT 'NULL为旧订单，0为未发支付表单，1为已发带截止时间的表单',
     pay_time            DATETIME       NULL COMMENT '支付时间',
     expire_time         DATETIME       NOT NULL COMMENT '支付过期时间',
     create_time         DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -31,3 +32,14 @@ CREATE TABLE IF NOT EXISTS order_info (
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci
   COMMENT = '秒杀订单表';
+
+-- 已有库迁移。旧记录保留 NULL，取消时须确认支付宝端已关闭。
+SET @mall_add_payment_form_issued = IF(
+    EXISTS(SELECT 1 FROM information_schema.COLUMNS
+           WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'order_info' AND COLUMN_NAME = 'payment_form_issued'),
+    'SELECT 1',
+    'ALTER TABLE order_info ADD COLUMN payment_form_issued BOOLEAN NULL'
+);
+PREPARE mall_order_migration FROM @mall_add_payment_form_issued;
+EXECUTE mall_order_migration;
+DEALLOCATE PREPARE mall_order_migration;

@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
     PENDING: ["待支付", "status-pending"],
     PAID: ["已支付", "status-paid"],
     DONE: ["已完成", "status-done"],
+    CANCELED: ["已取消", "status-cancelled"],
     CANCELLED: ["已取消", "status-cancelled"],
     CLOSED: ["已关闭", "status-cancelled"],
     AFTER_SALE: ["售后处理中", "status-after-sale"],
@@ -52,8 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const oldProduct = order.product || {};
-    // 优先使用字符串 orderNo，避免 19 位数字 orderId 被 JavaScript 舍入。
-    const id = text(order.orderNo ?? order.id ?? order.orderId, "");
+    const id = text(order.orderId ?? order.id ?? order.orderNo, "");
     const productId = text(order.productId ?? oldProduct.id);
     const seckillProductId = text(
       order.seckillProductId ?? oldProduct.seckillProductId ?? oldProduct.id,
@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     return {
       id,
-      orderId: text(order.orderNo ?? order.orderId ?? order.id),
+      orderId: id,
       orderNo: text(order.orderNo ?? order.id ?? order.orderId),
       productId,
       seckillProductId,
@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const encodedId = encodeURIComponent(order.id);
     const encodedSeckillProductId = encodeURIComponent(order.seckillProductId);
     const canPay = order.status === "PENDING";
-    const canAskService = !["CANCELLED", "CLOSED"].includes(order.status);
+    const canAskService = !["CANCELED", "CANCELLED", "CLOSED"].includes(order.status);
     const productLink = order.seckillProductId !== "—"
       ? `<a class="text-link" href="seckill-detail?id=${encodedSeckillProductId}">查看商品 →</a>`
       : "";
@@ -203,24 +203,45 @@ document.addEventListener("DOMContentLoaded", () => {
     bindImageFallbacks(container);
 
     document.getElementById("pay-order")?.addEventListener("click", async (event) => {
-      event.currentTarget.disabled = true;
+      const button = event.currentTarget;
+      button.disabled = true;
       try {
-        await Api.order.pay(order.id);
-        UI.toast("支付请求已提交");
-        loadOrder();
+        const result = await Api.order.pay(order.id);
+        if (result?.status === "PAID") {
+          loadOrder();
+          return;
+        }
+        const template = document.createElement("template");
+        template.innerHTML = typeof result === "string" ? result : "";
+        const form = template.content.querySelector("form[action]");
+        if (!form || !["http:", "https:"].includes(new URL(form.action, location.origin).protocol)) {
+          throw new Error("付款接口返回的支付表单无效");
+        }
+        form.hidden = true;
+        document.body.appendChild(form);
+        HTMLFormElement.prototype.submit.call(form);
       } catch (error) {
-        event.currentTarget.disabled = false;
+        button.disabled = false;
         UI.toast(error.message);
       }
     });
 
-    document.getElementById("cancel-order")?.addEventListener("click", async () => {
+    document.getElementById("cancel-order")?.addEventListener("click", async (event) => {
       if (!confirm("确定取消订单并释放秒杀库存吗？")) return;
+      const button = event.currentTarget;
+      button.disabled = true;
       try {
-        await Api.order.cancel(order.id);
-        UI.toast("订单已取消");
+        const result = await Api.order.cancel(order.id);
+        if (["CANCELED", "CANCELLED"].includes(result.status)) {
+          UI.toast("订单已取消");
+        } else if (result.status === "PAID") {
+          UI.toast("订单已支付");
+        } else {
+          UI.toast("支付宝交易状态待确认，请稍后查看订单");
+        }
         loadOrder();
       } catch (error) {
+        button.disabled = false;
         UI.toast(error.message);
       }
     });

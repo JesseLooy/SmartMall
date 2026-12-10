@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>支付成功</title>
+    <title>确认支付状态</title>
 
     <style>
         * {
@@ -113,15 +113,15 @@
 <div class="success-card">
 
     <div class="success-icon">
-        ✓
+        …
     </div>
 
     <div class="title">
-        支付成功
+        确认支付状态
     </div>
 
     <div class="description">
-        支付已完成，
+        以商城订单状态为准，
         <span id="countdown" class="countdown">3</span>
         秒后返回我的订单
     </div>
@@ -138,6 +138,12 @@
 <script>
 
     let seconds = 3;
+    const params = new URLSearchParams(location.search);
+    const orderId = params.get("orderId") || params.get("orderNo");
+    const orderPage = orderId
+        ? "/page/user/order-detail?orderId=" + encodeURIComponent(orderId)
+        : "/page/user/orders";
+    document.querySelector(".button").href = orderPage;
 
     const countdownElement =
         document.getElementById("countdown");
@@ -153,8 +159,7 @@
 
             clearInterval(timer);
 
-            window.location.href =
-                "/page/user/orders";
+            window.location.href = orderPage;
         }
 
     }, 1000);

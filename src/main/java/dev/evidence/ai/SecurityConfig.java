@@ -28,7 +28,8 @@ public class SecurityConfig {
     @Order(2)
     SecurityFilterChain security(HttpSecurity http) throws Exception {
         var csrf = CookieCsrfTokenRepository.withHttpOnlyFalse();
-        http.securityMatcher("/evidence/**", "/mcp", "/mcp/**", "/actuator/**", "/ai/diagnosis", "/ai/show", "/ai/show2", "/test/**")
+        http.securityMatcher("/evidence/**", "/mcp", "/mcp/**", "/actuator/**", "/ai/diagnosis", "/ai/show", "/ai/show2",
+                "/test/**", "/api/seckill/create-random", "/seckill/create-random")
             .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             // Basic authenticates on every stateless request. There is no session login to rotate
             // the token for; otherwise an intervening GET invalidates the SPA's CSRF token.
@@ -36,7 +37,8 @@ public class SecurityConfig {
                 .sessionAuthenticationStrategy(new org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy()))
             .authorizeHttpRequests(a->a
                 .requestMatchers("/evidence/index.html","/evidence/app.js","/evidence/style.css","/actuator/health","/error").permitAll()
-                .requestMatchers("/evidence/ai/fault/**","/evidence/ai/evaluation/**","/actuator/**").hasRole("ADMIN")
+                .requestMatchers("/evidence/ai/fault/**","/evidence/ai/evaluation/**","/actuator/**",
+                        "/api/seckill/create-random","/seckill/create-random").hasRole("ADMIN")
                 .requestMatchers("/evidence/ai/diagnosis/**","/evidence/ai/trace/**","/evidence/ai/recovery/**","/ai/diagnosis","/ai/show","/ai/show2","/test/**","/mcp","/mcp/**").hasAnyRole("ADMIN","OPERATOR")
                 .anyRequest().authenticated())
             .httpBasic(b->{});

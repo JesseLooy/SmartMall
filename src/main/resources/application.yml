@@ -43,6 +43,7 @@ rocketmq:
     secret-key: ${ROCKETMQ_SECRET_KEY:}
 alipay:
   app-id: ${ALIPAY_APP_ID:}
+  seller-id: ${ALIPAY_SELLER_ID:}
   private-key: ${ALIPAY_PRIVATE_KEY:}
   alipay-public-key: ${ALIPAY_PUBLIC_KEY:}
   gateway-url: ${ALIPAY_GATEWAY_URL:https://openapi-sandbox.dl.alipaydev.com/gateway.do}

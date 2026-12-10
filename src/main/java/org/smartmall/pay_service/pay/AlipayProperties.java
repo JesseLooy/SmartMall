@@ -11,6 +11,8 @@ public class AlipayProperties {
 
     private String appId;
 
+    private String sellerId;
+
     /**
      * 应用私钥，不是支付宝公钥。
      */

@@ -101,6 +101,7 @@
       PENDING: ["待支付", "status-pending"],
       PAID: ["已支付", "status-paid"],
       DONE: ["已完成", "status-done"],
+      CANCELED: ["已取消", "status-cancelled"],
       CANCELLED: ["已取消", "status-cancelled"],
       AFTER_SALE: ["售后处理中", "status-after-sale"],
     };

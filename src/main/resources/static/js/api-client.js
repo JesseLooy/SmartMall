@@ -334,7 +334,9 @@
       list: (status) => request(config.endpoints.orderList, { query: { status } }),
       detail: (id) => request(config.endpoints.orderDetail(id)),
       cancel: (id) => request(config.endpoints.orderCancel(id), { method: "POST" }),
-      pay: (id) => request(config.endpoints.paymentCreate, { method: "POST", body: { orderId: id, payType: "ALIPAY" } }),
+      pay: (id) => request(config.endpoints.paymentCreate, {
+        method: "POST", body: { orderId: id, payType: "ALIPAY" }, acceptTextResponse: true,
+      }),
     },
     service: {
       chat: (message) => request(config.endpoints.chat, {
